@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_widget_label">Metro card balance</string>
+    <string name="balance_widget_description">Your metro card balance and when you last read it</string>
+</resources>

@@ -1,0 +1,54 @@
+name: metro_sathi
+description: "Dhaka Metro Ride - an unofficial helper app for Dhaka Metro riders."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  flutter:
+    sdk: flutter
+  # Reads the FeliCa (NFC-F) chip in MRT Pass / Rapid Pass cards
+  flutter_local_notifications: ^23.0.4
+  flutter_nfc_kit: ^3.5.0
+  # Saves your card readings on the phone
+  geolocator: ^14.0.1
+  home_widget: ^0.10.0
+  material_ui: ^1.13.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  shared_preferences: ^2.3.0
+  # Opens the official Rapid Pass site, maps and ride apps
+  timezone: ^0.11.2
+  url_launcher: ^6.3.0
+  wakelock_plus: ^1.8.2
+  webview_flutter: ^4.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  # Plus Jakarta Sans (SIL Open Font License, assets/fonts/OFL.txt). Bundled so
+  # it works offline. Bangla text falls back to the phone's Bengali font.
+  assets:
+    - assets/fonts/OFL.txt
+    # The 3D Live page (source in live3d/).
+    - assets/live3d/
+  fonts:
+    - family: Jakarta
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

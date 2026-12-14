@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MRT Pass and Rapid Pass are FeliCa (NFC-F) cards. -->
+<resources>
+    <tech-list>
+        <tech>android.nfc.tech.NfcF</tech>
+    </tech-list>
+</resources>

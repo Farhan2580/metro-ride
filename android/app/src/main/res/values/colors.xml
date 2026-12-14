@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's green, for the notification icon's tint. -->
+    <color name="notification_green">#FF0F5C4D</color>
+    <!-- Behind the app icon's scene (the station hall's grey-green). -->
+    <color name="ic_launcher_background">#FF4F5E5B</color>
+</resources>

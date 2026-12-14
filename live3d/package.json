@@ -1,0 +1,13 @@
+{
+  "name": "metro-sathi-live3d",
+  "private": true,
+  "description": "Source of the Live tab's 3D scene (assets/live3d/live3d.js). Build: npm install, then npm run build.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome100 --outfile=../assets/live3d/live3d.js && node copy-vendor.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "maplibre-gl": "4.7.1",
+    "three": "0.187.0"
+  }
+}
