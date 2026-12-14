@@ -1,3 +1,21 @@
+<p align="center">
+  <img src="docs/store/feature.png" width="100%" alt="Dhaka Metro Ride: card balance, trains on the map and your ride, for MRT Line 6">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride.apk"><img src="docs/store/download.png" height="64" alt="Download APK for Android, 21 MB"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride-old-phones.apk"><img src="docs/store/download-old.png" height="64" alt="Download for old phones, Android, 19 MB"></a>
+</p>
+
+<p align="center">
+  <img src="docs/store/home.png" width="19%" alt="Home: hold your MRT Pass to the phone and see the balance">
+  <img src="docs/store/card.png" width="19%" alt="Card: every trip and fare">
+  <img src="docs/store/live.png" width="19%" alt="Live: Line 6 trains on a 3D map">
+  <img src="docs/store/ride.png" width="19%" alt="Ride: your speed and the next stop">
+  <img src="docs/store/journey.png" width="19%" alt="Journey: the fare for any trip">
+</p>
+
 # Dhaka Metro Ride
 
 An unofficial Android app for people who ride Dhaka's MRT Line 6. It reads
@@ -6,13 +24,6 @@ your metro card, shows where trains probably are, and follows your ride.
 **Dhaka Metro Ride is not an official app and is not affiliated with DTCA or
 DMTCL.** Train positions and times are estimates from the published schedule,
 not live data from the metro.
-
-## Download
-
-**[Download Dhaka Metro Ride (APK, 21 MB)](https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride.apk)** for almost every
-Android phone from the last few years.
-
-Older phone? [Download the version for old phones (19 MB)](https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride-old-phones.apk).
 
 ## What it does
 
@@ -29,10 +40,9 @@ Older phone? [Download the version for old phones (19 MB)](https://github.com/Fa
 
 ## Install
 
-1. Download the APK with a link under **Download** above (the files are in
-   the `download` folder): `Dhaka-Metro-Ride.apk` suits almost every phone
-   from the last few years; `Dhaka-Metro-Ride-old-phones.apk` is for older
-   ones.
+1. Tap **Download APK** at the top of this page. It suits almost every
+   phone from the last few years; for an older phone, tap **Old phones**.
+   (Both files are also in the `download` folder.)
 2. Open it, and allow your browser or file manager to install apps when
    Android asks.
 3. Reading the card needs a phone with NFC switched on. Ride needs location.
