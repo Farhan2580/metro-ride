@@ -7,6 +7,13 @@ your metro card, shows where trains probably are, and follows your ride.
 DMTCL.** Train positions and times are estimates from the published schedule,
 not live data from the metro.
 
+## Download
+
+**[Download Dhaka Metro Ride (APK, 21 MB)](https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride.apk)** for almost every
+Android phone from the last few years.
+
+Older phone? [Download the version for old phones (19 MB)](https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride-old-phones.apk).
+
 ## What it does
 
 - **Card:** hold your MRT Pass to the back of the phone (NFC) to see the
@@ -22,9 +29,10 @@ not live data from the metro.
 
 ## Install
 
-1. Download the APK from this repository's **Releases** page:
-   `Dhaka-Metro-Ride.apk` suits almost every phone from the last few years;
-   `Dhaka-Metro-Ride-old-phones.apk` is for older ones.
+1. Download the APK with a link under **Download** above (the files are in
+   the `download` folder): `Dhaka-Metro-Ride.apk` suits almost every phone
+   from the last few years; `Dhaka-Metro-Ride-old-phones.apk` is for older
+   ones.
 2. Open it, and allow your browser or file manager to install apps when
    Android asks.
 3. Reading the card needs a phone with NFC switched on. Ride needs location.
@@ -48,10 +56,10 @@ flutter build apk --release --split-per-abi
 The 3D page is built from `live3d/` (`npm install`, then `npm run build`),
 which writes `assets/live3d/live3d.js`.
 
-Releases are signed with the app's own key, named in
+Release builds are signed with the app's own key, named in
 `android/key.properties`. That file and the key are never in this
 repository; without them a build is signed with the debug key and cannot
-update a copy installed from Releases.
+update a copy installed from the download links.
 
 ## Credits
 
