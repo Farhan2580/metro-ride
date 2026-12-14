@@ -74,6 +74,16 @@ android {
     }
 }
 
+// One APK for every phone: ARM, 32- and 64-bit. Build it with
+// flutter build apk --release --target-platform android-arm,android-arm64
+// Flutter's engine is then ARM only, so the release APK leaves out the x86
+// parts some plugins bring (a phone that picked them would crash).
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(listOf("lib/x86/**", "lib/x86_64/**"))
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

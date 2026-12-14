@@ -3,9 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride.apk"><img src="docs/store/download.png" height="64" alt="Download APK for Android, 21 MB"></a>
-  &nbsp;&nbsp;
-  <a href="https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride-old-phones.apk"><img src="docs/store/download-old.png" height="64" alt="Download for old phones, Android, 19 MB"></a>
+  <a href="https://github.com/Farhan2580/metro-ride/raw/main/download/Dhaka-Metro-Ride.apk"><img src="docs/store/download.png" height="64" alt="Download APK for Android, 37 MB"></a>
 </p>
 
 <p align="center">
@@ -40,9 +38,8 @@ not live data from the metro.
 
 ## Install
 
-1. Tap **Download APK** at the top of this page. It suits almost every
-   phone from the last few years; for an older phone, tap **Old phones**.
-   (Both files are also in the `download` folder.)
+1. Tap **Download APK** at the top of this page. It is always the latest
+   version, and one file works on new and old phones (Android 7 or newer).
 2. Open it, and allow your browser or file manager to install apps when
    Android asks.
 3. Reading the card needs a phone with NFC switched on. Ride needs location.
@@ -60,7 +57,7 @@ Needs Flutter 3.50 or newer and the Android SDK.
 
 ```
 flutter pub get
-flutter build apk --release --split-per-abi
+flutter build apk --release --target-platform android-arm,android-arm64
 ```
 
 The 3D page is built from `live3d/` (`npm install`, then `npm run build`),
