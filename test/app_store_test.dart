@@ -133,6 +133,36 @@ void main() {
     expect(store.historyFor(sampleCardId).length, 10);
   });
 
+  test('a backup keeps the money waiting at an AVM, and restoring brings it back', () async {
+    await store.addReading(sampleReading());
+    await store.setPendingRecharge(100);
+    final saved = store.backupJson();
+    SharedPreferences.setMockInitialValues({});
+    await store.load();
+    expect(store.pendingRecharge, 0);
+    await store.restoreBackup(saved);
+    expect(store.pendingRecharge, 100);
+    await store.load(); // and it was saved
+    expect(store.pendingRecharge, 100);
+  });
+
+  test('restoring keeps money already waiting on this phone', () async {
+    await store.addReading(sampleReading());
+    await store.setPendingRecharge(100);
+    final saved = store.backupJson();
+    await store.setPendingRecharge(500);
+    await store.restoreBackup(saved);
+    expect(store.pendingRecharge, 500);
+  });
+
+  test('a backup from before it kept the waiting money leaves it as it is', () async {
+    await store.addReading(sampleReading());
+    final old = jsonDecode(store.backupJson()) as Map<String, dynamic>..remove('pendingRecharge');
+    await store.setPendingRecharge(200);
+    await store.restoreBackup(jsonEncode(old));
+    expect(store.pendingRecharge, 200);
+  });
+
   test('a file that is not a backup is refused', () async {
     expect(() => store.restoreBackup('{"hello": 1}'), throwsFormatException);
   });

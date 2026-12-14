@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metro_sathi/screens/card_screen.dart';
 import 'package:metro_sathi/services/app_store.dart';
+import 'package:metro_sathi/services/statement_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/sample_card.dart';
@@ -80,6 +81,23 @@ void main() {
     await pumpCard(tester);
     expect(find.text('Back up trips to Downloads'), findsOneWidget);
     expect(find.text('Restore from a backup'), findsOneWidget);
+  });
+
+  testWidgets('restoring says so when it brings back money waiting at an AVM', (tester) async {
+    final store = AppStore.instance;
+    await store.setPendingRecharge(100);
+    final saved = store.backupJson(); // the same trips, plus Tk 100 waiting
+    await store.setPendingRecharge(0);
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+        StatementFiles.channel, (call) async => call.method == 'pickTextFile' ? saved : null);
+    addTearDown(() => messenger.setMockMethodCallHandler(StatementFiles.channel, null));
+    await pumpCard(tester);
+    await tester.tap(find.text('Restore from a backup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tk 100 is waiting at an AVM.'), findsOneWidget);
+    expect(find.text('Nothing new in that backup.'), findsNothing);
+    expect(store.pendingRecharge, 100);
   });
 
   testWidgets('the statement download sits at the bottom, under the trips', (tester) async {

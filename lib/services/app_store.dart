@@ -255,7 +255,8 @@ class AppStore extends ChangeNotifier {
     return spent / recent.length;
   }
 
-  /// Everything worth keeping, as JSON: the scans and each card's trip log.
+  /// Everything worth keeping, as JSON: the scans, each card's trip log, and
+  /// money paid online that is still waiting at an AVM.
   String backupJson() => jsonEncode({
         'app': 'metro_sathi',
         'version': 1,
@@ -264,6 +265,7 @@ class AppStore extends ChangeNotifier {
         'tripLogs': {
           for (final e in _tripLogs.entries) e.key: [for (final t in e.value) t.toJson()],
         },
+        'pendingRecharge': pendingRecharge,
       });
 
   /// Merges a backup into what's here. Returns how many trip records were
@@ -297,6 +299,10 @@ class AppStore extends ChangeNotifier {
       added += _tripLogs[e.key]!.length - before;
       await _saveLog(prefs, e.key);
     }
+    // Money waiting at an AVM comes back too, unless some is already waiting
+    // on this phone (that one is newer). Older backups don't have it.
+    final waiting = data['pendingRecharge'];
+    if (pendingRecharge == 0 && waiting is int && waiting > 0) pendingRecharge = waiting;
     await _save();
     notifyListeners();
     return added;

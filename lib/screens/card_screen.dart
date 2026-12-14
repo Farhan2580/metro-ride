@@ -68,9 +68,15 @@ class _CardScreenState extends State<CardScreen> {
     try {
       final text = await StatementFiles.pickTextFile();
       if (text == null) return;
+      final waitingBefore = store.pendingRecharge;
       final added = await store.restoreBackup(text);
+      final waiting = store.pendingRecharge != waitingBefore ? store.pendingRecharge : 0;
+      final said = [
+        if (added > 0) 'Restored $added ${added == 1 ? 'record' : 'records'}.',
+        if (waiting > 0) 'Tk $waiting is waiting at an AVM.',
+      ];
       messenger.showSnackBar(SnackBar(
-        content: Text(added == 0 ? 'Nothing new in that backup.' : 'Restored $added ${added == 1 ? 'record' : 'records'}.'),
+        content: Text(said.isEmpty ? 'Nothing new in that backup.' : said.join(' ')),
       ));
     } on FormatException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
