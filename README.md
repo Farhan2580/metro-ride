@@ -11,7 +11,7 @@
   <img src="docs/store/card.png" width="19%" alt="Card: every trip and fare">
   <img src="docs/store/live.png" width="19%" alt="Live: Line 6 trains on a 3D map">
   <img src="docs/store/ride.png" width="19%" alt="Ride: your speed and the next stop">
-  <img src="docs/store/journey.png" width="19%" alt="Journey: the fare for any trip">
+  <img src="docs/store/journey.png" width="19%" alt="Journey: plan any trip on Line 6">
 </p>
 
 # Dhaka Metro Ride
@@ -33,7 +33,7 @@ not live data from the metro.
   timetable puts them, and when the next train reaches your station.
 - **Ride:** on the train, your speed, the next stop and how far it is, from
   the phone's GPS, with an alarm before your station.
-- **Journey:** time and fare between two stations.
+- **Journey:** the fare between two stations, the next trains from where you board, and every stop of the ride with its time.
 - **Recharge and Notices:** how to recharge, and metro service notices.
 
 ## Install

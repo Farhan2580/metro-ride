@@ -39,6 +39,17 @@ void main() {
     expect(find.text('Design 1'), findsNothing);
   });
 
+  testWidgets('shows the next trains and the ride stop by stop, with no design picker', (tester) async {
+    await pumpJourney(tester);
+    expect(find.textContaining('Take the train towards Motijheel', findRichText: true), findsOneWidget);
+    expect(find.textContaining('from Pallabi'), findsOneWidget);
+    expect(find.text('Board here'), findsOneWidget);
+    expect(find.text('Get off here'), findsOneWidget);
+    expect(find.text('Kazipara'), findsOneWidget);
+    expect(find.text('Mockup: try both, then pick one'), findsNothing);
+    expect(find.text('Design 2'), findsNothing);
+  });
+
   testWidgets('the fare card fits a phone-width screen', (tester) async {
     await pumpJourney(tester, phoneSize: true);
     final chip = tester.getRect(find.text('From your trips'));
@@ -96,7 +107,7 @@ void main() {
     testWidgets('while the metro is closed, Journey says so', (tester) async {
       await withAlert({'kind': 'closed'}, 'No metro today');
       await pumpJourney(tester);
-      expect(find.text('The metro is closed now: No metro today.'), findsOneWidget);
+      expect(find.text('No trains now: No metro today.'), findsOneWidget);
     });
   });
 }
