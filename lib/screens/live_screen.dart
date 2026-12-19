@@ -2,7 +2,8 @@
 // timetable (see services/timetable.dart), and when the next train reaches
 // your station. Opens on the 3D map over the city (widgets/live_3d_map.dart);
 // "Line" shows the whole line as a diagram, where trains toward Motijheel run
-// down the left lane and trains toward Uttara North up the right lane.
+// down the left lane and trains toward Uttara North up the right lane. On the
+// map the trains are heard too, unless muted or the phone is on silent.
 
 import 'dart:async';
 
@@ -12,6 +13,7 @@ import '../data/stations.dart';
 import '../services/alert_book.dart';
 import '../services/app_store.dart';
 import '../services/service_alerts.dart';
+import '../services/sounds.dart';
 import '../services/timetable.dart';
 import '../theme.dart';
 import '../widgets/live_3d_map.dart';
@@ -49,7 +51,7 @@ int _defaultStation() {
 // --------------------------------------------------------------- live line
 
 /// Builds the 3D map for a station; tests pass a stand-in.
-typedef LiveMapBuilder = Widget Function(int station, bool follow);
+typedef LiveMapBuilder = Widget Function(int station, bool follow, bool sound);
 
 class LiveScreen extends StatefulWidget {
   /// Null starts on the rider's usual station.
@@ -90,12 +92,31 @@ class _LiveScreenState extends State<LiveScreen> {
       setState(() => _now = widget.clock());
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showStation());
+    Sounds.instance.liveOn.addListener(_soundChanged);
+    Sounds.instance.silent.addListener(_soundChanged);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    Sounds.instance.liveOn.removeListener(_soundChanged);
+    Sounds.instance.silent.removeListener(_soundChanged);
     super.dispose();
+  }
+
+  void _soundChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _speaker() {
+    final sounds = Sounds.instance;
+    if (sounds.silent.value) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Your phone is on silent. Turn its sound on to hear the trains.')));
+      return;
+    }
+    sounds.setLiveOn(!sounds.liveOn.value);
   }
 
   /// The alert to show over Live, if any: a closure, closed stations, or a
@@ -184,7 +205,9 @@ class _LiveScreenState extends State<LiveScreen> {
     final mapView = Stack(
       children: [
         Positioned.fill(
-          child: visible ? widget.map(_station, _follow) : const ColoredBox(color: Color(0xFFE6EBE8)),
+          child: visible
+              ? widget.map(_station, _follow, Sounds.instance.liveHeard)
+              : const ColoredBox(color: Color(0xFFE6EBE8)),
         ),
         // The clock is in the status bar; the label matters more here.
         Positioned(
@@ -204,7 +227,25 @@ class _LiveScreenState extends State<LiveScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _FollowButton(on: _follow, enabled: running, onPressed: () => setState(() => _follow = !_follow)),
+              Row(
+                children: [
+                  _SpeakerButton(
+                    on: Sounds.instance.liveOn.value,
+                    silent: Sounds.instance.silent.value,
+                    onPressed: _speaker,
+                  ),
+                  const SizedBox(width: 12),
+                  // With very large text the button shrinks a little rather than overflow.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: _FollowButton(
+                          on: _follow, enabled: running, onPressed: () => setState(() => _follow = !_follow)),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 10),
               next,
             ],
@@ -350,6 +391,32 @@ class _EstimatePill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Turns the trains' sounds on the map off and on. With the phone on silent
+/// it shows them quiet, and a tap says why.
+class _SpeakerButton extends StatelessWidget {
+  final bool on;
+  final bool silent;
+  final VoidCallback onPressed;
+  const _SpeakerButton({required this.on, required this.silent, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    const navy = Color(0xFF13295C);
+    final heard = on && !silent;
+    return IconButton.filled(
+      tooltip: silent ? 'Phone on silent' : (on ? 'Mute train sounds' : 'Play train sounds'),
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: heard ? navy : const Color(0xFF6B7672),
+        elevation: 3,
+        shadowColor: Colors.black38,
+      ),
+      icon: Icon(heard ? Icons.volume_up_rounded : Icons.volume_off_rounded),
     );
   }
 }

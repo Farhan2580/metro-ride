@@ -26,6 +26,8 @@ dependencies:
   url_launcher: ^6.3.0
   wakelock_plus: ^1.8.2
   webview_flutter: ^4.14.1
+  # Lets Live's page play its train sounds without waiting for a tap
+  webview_flutter_android: ^4.14.1
 
 dev_dependencies:
   flutter_test:

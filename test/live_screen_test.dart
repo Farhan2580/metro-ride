@@ -4,12 +4,14 @@ import 'package:metro_sathi/screens/live_screen.dart';
 import 'package:metro_sathi/services/alert_book.dart';
 import 'package:metro_sathi/services/service_alerts.dart';
 import 'package:metro_sathi/services/app_store.dart';
+import 'package:metro_sathi/services/sounds.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/sample_card.dart';
 
 /// Stands in for the real map, which needs the phone.
-Widget fakeMap(int station, bool follow) => Text('map at $station');
+Widget fakeMap(int station, bool follow, bool sound) =>
+    Column(children: [Text('map at $station'), Text(sound ? 'trains heard' : 'trains quiet')]);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +20,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await AppStore.instance.load();
     await AppStore.instance.addReading(sampleReading());
+    Sounds.instance.silent.value = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(Sounds.channel, (call) async => call.method == 'silent' ? false : null);
+    await Sounds.instance.load();
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.8125;
     addTearDown(tester.view.resetPhysicalSize);
@@ -51,6 +57,40 @@ void main() {
     await settle();
     expect(find.text('map at 3'), findsOneWidget);
     expect(find.text('Uttara Center'), findsNothing);
+  });
+
+  group('train sounds', () {
+    testWidgets('the map plays the trains unless told not to', (tester) async {
+      await phone(tester, const MaterialApp(home: LiveScreen(map: fakeMap)));
+      expect(find.text('trains heard'), findsOneWidget);
+      expect(find.byTooltip('Mute train sounds'), findsOneWidget);
+    });
+
+    testWidgets('the speaker button mutes them, and unmutes them, and it is remembered', (tester) async {
+      await phone(tester, const MaterialApp(home: LiveScreen(map: fakeMap)));
+      await tester.tap(find.byTooltip('Mute train sounds'));
+      await tester.pump();
+      expect(find.text('trains quiet'), findsOneWidget);
+      expect((await SharedPreferences.getInstance()).getBool('live_sound'), isFalse);
+      await tester.tap(find.byTooltip('Play train sounds'));
+      await tester.pump();
+      expect(find.text('trains heard'), findsOneWidget);
+      expect((await SharedPreferences.getInstance()).getBool('live_sound'), isTrue);
+    });
+
+    testWidgets('a phone on silent keeps them quiet at once, and the button says why', (tester) async {
+      await phone(tester, const MaterialApp(home: LiveScreen(map: fakeMap)));
+      Sounds.instance.silent.value = true;
+      await tester.pump();
+      expect(find.text('trains quiet'), findsOneWidget);
+      await tester.tap(find.byTooltip('Phone on silent'));
+      await tester.pump();
+      expect(find.text('Your phone is on silent. Turn its sound on to hear the trains.'), findsOneWidget);
+      expect(Sounds.instance.liveOn.value, isTrue);
+      Sounds.instance.silent.value = false;
+      await tester.pump();
+      expect(find.text('trains heard'), findsOneWidget);
+    });
   });
 
   testWidgets('no map is built while the Live tab is hidden', (tester) async {

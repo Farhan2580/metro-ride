@@ -13,17 +13,21 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../services/alert_book.dart';
 import '../services/live_3d_data.dart';
 
 /// LiveScreen's map builder.
-Widget live3dMap(int station, bool follow) => Live3DMap(station: station, follow: follow);
+Widget live3dMap(int station, bool follow, bool sound) => Live3DMap(station: station, follow: follow, sound: sound);
 
 class Live3DMap extends StatefulWidget {
   final int station;
   final bool follow;
-  const Live3DMap({super.key, required this.station, required this.follow});
+
+  /// Whether the trains are heard (the speaker button, and the phone's ringer).
+  final bool sound;
+  const Live3DMap({super.key, required this.station, required this.follow, this.sound = false});
 
   @override
   State<Live3DMap> createState() => _Live3DMapState();
@@ -43,6 +47,9 @@ class _Live3DMapState extends State<Live3DMap> with WidgetsBindingObserver {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFFE6EBE8))
       ..addJavaScriptChannel('Sathi', onMessageReceived: _onMessage);
+    // The trains are heard as soon as the map opens, without a tap first.
+    final android = _web.platform;
+    if (android is AndroidWebViewController) android.setMediaPlaybackRequiresUserGesture(false);
     LivePageServer.start().then((uri) {
       if (mounted) _web.loadRequest(uri);
     });
@@ -52,6 +59,7 @@ class _Live3DMapState extends State<Live3DMap> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
+    _run('Live.sound(false)');
     super.dispose();
   }
 
@@ -74,7 +82,7 @@ class _Live3DMapState extends State<Live3DMap> with WidgetsBindingObserver {
           reducedMotion: MediaQuery.of(context).disableAnimations,
           debug: false,
         );
-        _run('Live.init(${jsonEncode(data)})');
+        _run('Live.init(${jsonEncode({...data, 'sound': widget.sound})})');
         // Keep the page's clock and today's timetable fresh.
         _clock?.cancel();
         _clock = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -93,6 +101,7 @@ class _Live3DMapState extends State<Live3DMap> with WidgetsBindingObserver {
   void didUpdateWidget(Live3DMap old) {
     super.didUpdateWidget(old);
     if (old.station != widget.station) _run('Live.setStation(${widget.station})');
+    if (old.sound != widget.sound) _run('Live.sound(${widget.sound})');
     if (old.follow != widget.follow) _run('Live.setFollow(${widget.follow})');
   }
 
