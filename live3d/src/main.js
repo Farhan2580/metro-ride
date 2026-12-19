@@ -19,6 +19,7 @@ import { nightTint, parseColor, mix, css } from './night.js';
 import { earPoint } from './soundlogic.js';
 import { createSound } from './sound.js';
 import { tuneScene, setShadows } from './tune.js';
+import { frameLoop } from './loop.js';
 
 const maplibregl = window.maplibregl;
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -508,7 +509,7 @@ function nextToMine(trains) {
 
 let last = performance.now(), frames = 0, fpsAt = last, sunAtMs = 0, heardAt = 0, shown = 0;
 function frame() {
-  if (state.paused) return;
+  if (state.paused) return false; // the loop stops; pause(false) starts it again
   const now = performance.now();
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -577,8 +578,8 @@ function frame() {
   }
   // Ready once the first frame has been drawn (and its last shaders built).
   if (shown < 2 && ++shown === 2) post({ type: 'ready' });
-  requestAnimationFrame(frame);
 }
+const loop = frameLoop(frame);
 
 // After sunset the light comes from the moon, high and pale.
 const MOON = (() => {
@@ -643,7 +644,7 @@ function tryStart() {
       compiled = true;
       if (!state.data.cab) flyHome(true);
       if (state.soundOn) startSound();
-      requestAnimationFrame(frame);
+      loop.start();
     };
     if (renderer) {
       // Hidden parts too (the night's lamps), so none is built when it shows.
@@ -719,9 +720,9 @@ window.Live = {
       state.sound.suspend(p);
       if (!p) state.sound.setOn(state.soundOn);
     }
-    if (was && !p && state.scene) {
+    if (was && !p && compiled) {
       last = performance.now();
-      requestAnimationFrame(frame);
+      loop.start();
     }
   },
 };
