@@ -489,6 +489,7 @@ export function createSound(ctx, geo) {
   let lastT = ctx.currentTime;
   let lastVoiceT = -1;
   let on = false;
+  let heardFrom = null; // for checks: where you hear from, and the nearest train
 
   /**
    * [f] = {trains: [{key, mid, south, mps, phase, stand, dwellSec, station}],
@@ -541,6 +542,9 @@ export function createSound(ctx, geo) {
         }
       }
     }
+    let nearest = Infinity;
+    for (const n of nears.values()) nearest = Math.min(nearest, n.d);
+    heardFrom = { ear: f.ear.map(Math.round), nearest: Math.round(nearest) };
     for (const k of [...stops.keys()]) if (!seen.has(k)) stops.delete(k);
     for (const k of [...mids.keys()]) if (!seen.has(k)) mids.delete(k);
 
@@ -563,6 +567,11 @@ export function createSound(ctx, geo) {
 
   let offTimer = null;
   function setOn(next) {
+    // Coming back on, a stop half heard before isn't caught up all at once.
+    if (next && !on) {
+      stops.clear();
+      mids.clear();
+    }
     on = !!next;
     const t = ctx.currentTime;
     master.gain.cancelScheduledValues(t);
@@ -585,7 +594,7 @@ export function createSound(ctx, geo) {
     setOn,
     suspend,
     get state() {
-      return { on, ready, worklet, voices: voices.size, ctx: ctx.state };
+      return { on, ready, worklet, voices: voices.size, ctx: ctx.state, heardFrom };
     },
   };
 }

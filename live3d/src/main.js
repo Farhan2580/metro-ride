@@ -4,7 +4,8 @@
 // same picture. Trains are where the timetable says, not live positions.
 //
 // The app talks to this page through window.Live (init, clock, setStation,
-// setFollow, pause) and hears back through the Sathi channel.
+// setFollow, sound, pause) and hears back through the Sathi channel. The
+// trains are heard as well as seen (sound.js), except from the cab.
 
 import * as THREE from 'three';
 import { Track } from './track.js';
@@ -15,6 +16,8 @@ import { Fleet } from './fleet.js';
 import { setMaxAnisotropy } from './textures.js';
 import { H } from './consts.js';
 import { nightTint, parseColor, mix, css } from './night.js';
+import { earPoint } from './soundlogic.js';
+import { createSound } from './sound.js';
 
 const maplibregl = window.maplibregl;
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -40,6 +43,8 @@ const state = {
   clock: { minute: 0, at: 0 },
   scene: null,
   ready: false,
+  sound: null,
+  soundOn: false,
 };
 
 // ------------------------------------------------------------------ map
@@ -402,6 +407,48 @@ function cabFrame(dt) {
   } catch (_) {}
 }
 
+// ------------------------------------------------------------------ sound
+
+// You hear from a little way back from the middle of the screen, toward the
+// camera (soundlogic.js earPoint): on the platform when zoomed in, high over
+// the city when zoomed out.
+function listen(trains, zoom) {
+  let cam;
+  try {
+    cam = map.transform.getCameraPosition(); // {lngLat, altitude in metres}
+  } catch (_) {
+    return;
+  }
+  const c = map.getCenter(), mid = toLocal(c.lng, c.lat);
+  const eye = [...toLocal(cam.lngLat.lng, cam.lngLat.lat), cam.altitude];
+  const b = (map.getBearing() * Math.PI) / 180;
+  state.sound.update({
+    trains: trains.map((t) => ({ ...t, mid: t.along })),
+    ear: earPoint([mid[0], mid[1], H.platformTop], eye),
+    right: [Math.cos(b), -Math.sin(b)],
+    zoom,
+    night: state.scene.night ?? 0,
+  });
+}
+
+function startSound() {
+  if (state.sound || !state.scene || state.data.cab) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const track = state.track;
+  state.sound = createSound(new Ctx({ latencyHint: 'playback' }), {
+    offsetAt: (s, off) => track.offsetAt(s, off),
+    dirAt: (s) => track.dirAt(s),
+    project: (x, y) => track.project(x, y),
+  });
+  state.sound.setOn(state.soundOn && !state.paused);
+}
+
+// A page may only start sound after a touch; any touch on the map will do.
+document.addEventListener('pointerdown', () => {
+  if (state.sound && state.soundOn && !state.paused) state.sound.setOn(true);
+});
+
 // ------------------------------------------------------------------ loop
 
 const nowMinute = () => state.clock.minute + (performance.now() - state.clock.at) / 60000;
@@ -417,7 +464,19 @@ function trainsNow() {
       if (!st) continue;
       const k = Math.min(Math.floor(st.p), at.length - 2);
       const along = at[k] + (st.p - k) * (at[k + 1] - at[k]);
-      out.push({ along, south, doors: st.doors, station: st.station, p: st.p });
+      out.push({
+        along,
+        south,
+        doors: st.doors,
+        station: st.station,
+        p: st.p,
+        // For its sounds: which train, how fast (m/s) and how it moves.
+        key: (south ? 's' : 'n') + d,
+        mps: (st.rate * (at[k + 1] - at[k])) / 60,
+        phase: st.phase,
+        stand: st.stand,
+        dwellSec: sch.dwell * 60,
+      });
     }
   }
   return out;
@@ -469,6 +528,7 @@ function frame() {
       followCamera({ x: p[0], y: p[1], fx: f[0] * dir, fy: f[1] * dir }, dt);
     }
   }
+  if (state.sound && state.soundOn && !state.paused && !cab.on) listen(trains, zoom);
   if (now - sunAtMs > 20000) {
     sunAtMs = now;
     light();
@@ -561,6 +621,7 @@ function tryStart() {
     state.tint = nightTint(map);
     light();
     if (!state.data.cab) flyHome(true);
+    if (state.soundOn) startSound();
     requestAnimationFrame(frame);
   } catch (e) {
     post({ type: 'error', msg: String(e && e.stack ? e.stack : e) });
@@ -581,6 +642,7 @@ window.Live = {
     state.mine = data.mine;
     state.follow = !!data.follow;
     state.reduced = !!data.reducedMotion;
+    state.soundOn = !!data.sound;
     setClock(data);
     tryStart();
   },
@@ -599,6 +661,12 @@ window.Live = {
     userUntil = 0;
     if (!on && state.scene) flyHome(false);
   },
+  /** Train sounds on or off (the app's speaker button, and the phone's ringer). */
+  sound(on) {
+    state.soundOn = !!on;
+    if (state.sound) state.sound.setOn(state.soundOn && !state.paused);
+    else if (state.soundOn) startSound();
+  },
   /** Where the ride is: {p, v, pace, south, id}, or {p: null} with no ride. */
   ride(r) {
     if (r.id !== cab.id) {
@@ -614,6 +682,10 @@ window.Live = {
   pause(p) {
     const was = state.paused;
     state.paused = p;
+    if (state.sound) {
+      state.sound.suspend(p);
+      if (!p) state.sound.setOn(state.soundOn);
+    }
     if (was && !p && state.scene) {
       last = performance.now();
       requestAnimationFrame(frame);
@@ -640,6 +712,8 @@ if (q.has('dev')) {
       if (q.has('cam')) d.devCam = q.get('cam').split(',').map(Number);
       d.debug = true;
       d.cab = q.get('cab') === '1';
+      d.sound = q.get('sound') === '1';
+      Object.defineProperty(window, '__sound', { get: () => state.sound && state.sound.state });
       window.Live.init(d);
       if (q.has('p')) {
         // &p=7.4 (stations from Uttara North) &kmh=60 &north=1: a steady pretend ride.
