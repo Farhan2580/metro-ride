@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { H, CHUNK, STATION_HALF, PLATFORM_HALF, trainDoorOffsets } from './consts.js';
 import { sweep, rect, mirror, merge, beam, box, solid, placeAt } from './parts.js';
 import * as T from './textures.js';
+import { sendRange } from './tune.js';
 
 const GIRDER = [
   [-2.2, 9.2],
@@ -475,7 +476,8 @@ class ScreenDoors {
     this.open[k] = open;
     const m = new THREE.Matrix4();
     const r = (side === 0 ? -1 : 1) * 3.89;
-    let n = k * this.doorAt.length * 2;
+    const first = k * this.doorAt.length * 2;
+    let n = first;
     for (const d of this.doorAt) {
       for (const dir of [-1, 1]) {
         const s = this.at[i] + d + dir * (0.39 + open * 0.74);
@@ -483,7 +485,7 @@ class ScreenDoors {
         this.leaves.setMatrixAt(n++, placeAt(m, q[0], q[1], 0, f.t));
       }
     }
-    this.leaves.instanceMatrix.needsUpdate = true;
+    sendRange(this.leaves.instanceMatrix, first * 16, (n - first) * 16);
     return true;
   }
 }

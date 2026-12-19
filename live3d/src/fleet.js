@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { CAR, H, DOORS_CAB, DOORS_MID } from './consts.js';
 import { merge, box, beam } from './parts.js';
 import * as T from './textures.js';
+import { sendRange } from './tune.js';
 
 const L = CAR.L;
 const ZB = 0.98, ZS = 3.22, ZR = 3.72; // foot of the body, top of the side, top of the roof
@@ -338,11 +339,12 @@ export class Fleet {
       [this.doorways, nd],
       [this.leaves, nleaf],
     ];
+    // Only the instances in use go to the GPU.
     for (const [mesh, n] of counts) {
       mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
+      sendRange(mesh.instanceMatrix, 0, n * 16);
     }
-    if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
-    if (this.glow.instanceColor) this.glow.instanceColor.needsUpdate = true;
+    sendRange(this.lamps.instanceColor, 0, nl * 3);
+    sendRange(this.glow.instanceColor, 0, this.glowOn ? nl * 3 : 0);
   }
 }

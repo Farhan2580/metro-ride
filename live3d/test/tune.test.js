@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { tuneScene, setShadows } from '../src/tune.js';
+import { tuneScene, setShadows, sendRange } from '../src/tune.js';
 
 const box = () => new THREE.BoxGeometry(1, 1, 1);
 
@@ -57,4 +57,21 @@ test('shadows switch off and on without changing any shader', () => {
   assert.equal(sun.castShadow, true);
   assert.equal(sun.shadow.intensity, 1);
   assert.equal(renderer.shadowMap.autoUpdate, true);
+});
+
+test('only the numbers in use are sent to the GPU', () => {
+  const a = new THREE.InstancedBufferAttribute(new Float32Array(16 * 100), 16);
+  const v = a.version;
+  sendRange(a, 0, 3 * 16);
+  sendRange(a, 40 * 16, 2 * 16);
+  assert.deepEqual(a.updateRanges, [{ start: 0, count: 48 }, { start: 640, count: 32 }]);
+  assert.ok(a.version > v);
+});
+
+test('nothing is sent when none is in use (WebGL would read a count of 0 as all)', () => {
+  const a = new THREE.InstancedBufferAttribute(new Float32Array(16 * 100), 16);
+  const v = a.version;
+  sendRange(a, 0, 0);
+  assert.deepEqual(a.updateRanges, []);
+  assert.equal(a.version, v);
 });

@@ -37,3 +37,14 @@ export function setShadows(renderer, sun, on) {
   sun.shadow.intensity = on ? 1 : 0;
   renderer.shadowMap.autoUpdate = on;
 }
+
+/**
+ * Sends [count] numbers of [attr] from [start] to the GPU on the next draw,
+ * not the whole buffer (the trains keep room for many more than are near).
+ * Nothing when [count] is 0: WebGL would read a count of 0 as "all".
+ */
+export function sendRange(attr, start, count) {
+  if (count <= 0) return;
+  attr.addUpdateRange(start, count);
+  attr.needsUpdate = true;
+}
