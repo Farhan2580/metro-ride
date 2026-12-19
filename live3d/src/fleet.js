@@ -237,6 +237,9 @@ export class Fleet {
     this.head = new THREE.Color(1.0, 0.96, 0.82);
     this.tail = new THREE.Color(1.0, 0.12, 0.1);
     this.tailGlow = new THREE.Color(0.9, 0.08, 0.06);
+    // Their colours exist from the start, so the shader built before the
+    // first frame is the one the lamps are drawn with.
+    for (const m of [this.lamps, this.glow]) m.setColorAt(0, this.head);
     this.glowOn = false;
     this.beamOn = false;
     this._m = new THREE.Matrix4();

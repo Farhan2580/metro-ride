@@ -31,7 +31,7 @@ const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /**
  * The sounds of Live, played through [ctx]. [geo] is the line:
  * offsetAt(s, off) → [x, y], dirAt(s) → unit [x, y] toward Motijheel, and
- * project(x, y) → metres along. Call update() every frame (see there),
+ * project(x, y) → metres along. Call update() some 30 times a second or more (see there),
  * setOn() for the speaker button, suspend() while the app is away.
  */
 export function createSound(ctx, geo) {

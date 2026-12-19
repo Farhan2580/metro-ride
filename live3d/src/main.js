@@ -18,6 +18,7 @@ import { H } from './consts.js';
 import { nightTint, parseColor, mix, css } from './night.js';
 import { earPoint } from './soundlogic.js';
 import { createSound } from './sound.js';
+import { tuneScene, setShadows } from './tune.js';
 
 const maplibregl = window.maplibregl;
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -123,12 +124,16 @@ function buildScene() {
   scene.add(line.group);
   const fleet = new Fleet(track, at);
   scene.add(...fleet.meshes);
+  // Drawn without a shader lookup on any frame (see tune.js).
+  const shared = tuneScene(scene);
+  if (shared.length && q.has('dev')) console.warn(`${shared.length} materials are shared by instanced and single meshes`);
   state.scene = { scene, sun, sky, ground, line, fleet, camera: new THREE.PerspectiveCamera() };
   state.scene.camera.matrixAutoUpdate = false;
   state.scene.camera.matrixWorldAutoUpdate = false;
 }
 
 let renderer;
+let compiled = false; // the line's shaders are built (see tryStart)
 
 // What shiny surfaces reflect: open sky above a bright horizon and the
 // street below (z is up here, as everywhere in this scene).
@@ -171,7 +176,7 @@ const layer = {
   },
   render(gl, matrix) {
     const s = state.scene;
-    if (!s || !renderer) return;
+    if (!s || !renderer || !compiled) return;
     const M = new THREE.Matrix4().fromArray(matrix).multiply(modelMatrix);
     // Where the eye is, in local metres: the point M sends to infinity
     // straight ahead. Lighting and reflections need it.
@@ -208,10 +213,16 @@ function addLayers() {
   // rail line under our viaduct, and lighter buildings.
   for (const l of map.getStyle().layers) {
     if (/^poi_|transit_rail|road_area_pattern/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', 'none');
+    // The canvas smooths edges itself, so a fill outlined in its own colour
+    // needn't be drawn a second time just for its outline.
+    else if (l.type === 'fill' && l.paint?.['fill-antialias'] == null && !l.paint?.['fill-outline-color'] && !l.paint?.['fill-pattern']) {
+      map.setPaintProperty(l.id, 'fill-antialias', false);
+    }
   }
   if (map.getLayer('building-3d')) {
     map.setPaintProperty('building-3d', 'fill-extrusion-color', 'hsl(36,16%,90%)');
-    map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 0.94);
+    // Solid, so they're drawn in one pass, not a depth pass and then colour.
+    map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 1);
   }
   // Above the map's own labels, so street names don't print across the roofs.
   map.addLayer(layer);
@@ -495,7 +506,7 @@ function nextToMine(trains) {
   return best ?? trains[0];
 }
 
-let last = performance.now(), frames = 0, fpsAt = last, sunAtMs = 0, firstFrame = true;
+let last = performance.now(), frames = 0, fpsAt = last, sunAtMs = 0, heardAt = 0, shown = 0;
 function frame() {
   if (state.paused) return;
   const now = performance.now();
@@ -528,7 +539,12 @@ function frame() {
       followCamera({ x: p[0], y: p[1], fx: f[0] * dir, fy: f[1] * dir }, dt);
     }
   }
-  if (state.sound && state.soundOn && !state.paused && !cab.on) listen(trains, zoom);
+  // The sounds follow the trains some 30 times a second; every frame would
+  // only cost the phone more.
+  if (state.sound && state.soundOn && !state.paused && !cab.on && now - heardAt >= 32) {
+    heardAt = now;
+    listen(trains, zoom);
+  }
   if (now - sunAtMs > 20000) {
     sunAtMs = now;
     light();
@@ -543,7 +559,9 @@ function frame() {
   sc.near = 1;
   sc.far = 1600;
   sc.updateProjectionMatrix();
-  s.sun.castShadow = zoom > 14.5 && s.sunDir[2] > 0.05 && s.night < 0.35;
+  // The first frame draws shadows whatever the zoom, so their shaders are
+  // built under the loading cover too.
+  if (renderer) setShadows(renderer, s.sun, shown === 0 || (zoom > 14.5 && s.sunDir[2] > 0.05 && s.night < 0.35));
   s.ground.position.set(focus[0], focus[1], 0.05);
   s.ground.scale.set(span * 2.4, span * 2.4, 1);
 
@@ -557,10 +575,8 @@ function frame() {
     frames = 0;
     fpsAt = now;
   }
-  if (firstFrame) {
-    firstFrame = false;
-    post({ type: 'ready' });
-  }
+  // Ready once the first frame has been drawn (and its last shaders built).
+  if (shown < 2 && ++shown === 2) post({ type: 'ready' });
   requestAnimationFrame(frame);
 }
 
@@ -620,9 +636,26 @@ function tryStart() {
     // Remember the day's colours, so dusk can move them towards night.
     state.tint = nightTint(map);
     light();
-    if (!state.data.cab) flyHome(true);
-    if (state.soundOn) startSound();
-    requestAnimationFrame(frame);
+    // The line's shaders are built in the background before it's first drawn;
+    // built on the first frame, they would hold a phone still for seconds.
+    // Until then the map shows under the loading cover.
+    const go = () => {
+      compiled = true;
+      if (!state.data.cab) flyHome(true);
+      if (state.soundOn) startSound();
+      requestAnimationFrame(frame);
+    };
+    if (renderer) {
+      // Hidden parts too (the night's lamps), so none is built when it shows.
+      const hidden = [];
+      state.scene.scene.traverse((o) => {
+        if (!o.visible) hidden.push(o);
+        o.visible = true;
+      });
+      const built = renderer.compileAsync(state.scene.scene, state.scene.camera);
+      for (const o of hidden) o.visible = false;
+      built.then(go, go);
+    } else go();
   } catch (e) {
     post({ type: 'error', msg: String(e && e.stack ? e.stack : e) });
     throw e;

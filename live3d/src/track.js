@@ -54,15 +54,19 @@ export class Track {
 
   /** Metres along the line nearest to (x, y). */
   project(x, y) {
+    // The sounds ask on every frame, across thousands of points: compare
+    // squared distances, which find the same point without a square root each.
+    const p = this.p, d = this.d;
     let best = 0, bestD = Infinity;
-    for (let i = 0; i + 1 < this.p.length; i++) {
-      const a = this.p[i], b = this.p[i + 1];
+    for (let i = 0; i + 1 < p.length; i++) {
+      const a = p[i], b = p[i + 1];
       const dx = b[0] - a[0], dy = b[1] - a[1];
       const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
-      const d = Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y);
-      if (d < bestD) {
-        bestD = d;
-        best = this.d[i] + t * (this.d[i + 1] - this.d[i]);
+      const ex = a[0] + t * dx - x, ey = a[1] + t * dy - y;
+      const e = ex * ex + ey * ey;
+      if (e < bestD) {
+        bestD = e;
+        best = d[i] + t * (d[i + 1] - d[i]);
       }
     }
     return best;

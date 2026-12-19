@@ -46,6 +46,10 @@ export function materials(envIntensity = 1) {
     slab: std({ map: T.trackSlab(), roughness: 0.95, metalness: 0 }),
     rail: std({ color: 0xc3c8cd, roughness: 0.28, metalness: 1 }),
     steel: std({ color: 0xa2aab1, roughness: 0.45, metalness: 0.85 }),
+    // The same steel for the repeated parts (roof columns, masts, door rails),
+    // drawn instanced: their own material, so three.js doesn't switch shaders
+    // between them and the stations' single steel parts on every frame.
+    steelRow: std({ color: 0xa2aab1, roughness: 0.45, metalness: 0.85 }),
     // Lit from above at night: the tiles glow with their own colours.
     platform: std({ map: tiles, roughness: 0.6, metalness: 0, emissive: 0xfff0d8, emissiveMap: tiles, emissiveIntensity: 0 }),
     roof: std({ map: T.roofMetal(), roughness: 0.62, metalness: 0.22, side: THREE.DoubleSide }),
@@ -242,7 +246,7 @@ export function buildLine(track, at, names, M) {
     new THREE.CylinderGeometry(0.2, 0.2, roofZ(8.35) - 0.2 - H.platformTop, 10)
       .rotateX(Math.PI / 2)
       .translate(0, 0, (roofZ(8.35) - 0.2 + H.platformTop) / 2),
-    M.steel,
+    M.steelRow,
     roofCols.length,
   );
   roofCols.forEach(([s, r], i) => {
@@ -252,7 +256,7 @@ export function buildLine(track, at, names, M) {
   // Masts for the overhead wire, both sides, every 50 m between stations.
   const mastS = [];
   for (let s = S0 + 25; s < S1; s += 50) if (!near(s, STATION_HALF + 4)) mastS.push(s);
-  const masts = new THREE.InstancedMesh(mastGeometry(), M.steel, mastS.length * 2);
+  const masts = new THREE.InstancedMesh(mastGeometry(), M.steelRow, mastS.length * 2);
   mastS.forEach((s, i) => {
     const f = track.frame(s);
     masts.setMatrixAt(2 * i, placeAt(m, f.p[0], f.p[1], 0, f.t));
@@ -430,7 +434,7 @@ class ScreenDoors {
     const perSide = doorAt.length + 1;
     const count = at.length * 2 * perSide;
     this.panels = new THREE.InstancedMesh(panelGeo, M.screen, count);
-    this.rails = new THREE.InstancedMesh(railGeo, M.steel, count);
+    this.rails = new THREE.InstancedMesh(railGeo, M.steelRow, count);
     this.leaves = new THREE.InstancedMesh(leafGeo, M.screenDoor, at.length * 2 * doorAt.length * 2);
     this.panels.renderOrder = 1;
     this.leaves.renderOrder = 1;

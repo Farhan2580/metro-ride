@@ -4,6 +4,9 @@
 // rippling at the switching, so the line voltage is smoothed into a current
 // and its steady part taken away. Runs four times over each sample and
 // averages, so the hard switching doesn't fold back into false tones.
+// Phases are kept in turns (0 to 1); the motor's sine is turned on by a
+// small rotation each step rather than worked out afresh, and set exactly
+// again at each block so it can't drift from the carrier.
 //
 // Parameters, set by sound.js from soundlogic.js's inverter():
 //   hz       the motors' supply frequency
@@ -17,10 +20,7 @@
 export const VVVF = `
 const TAU = Math.PI * 2;
 const OS = 4;
-const tri = (x) => {
-  const u = x / TAU - Math.floor(x / TAU);
-  return u < 0.5 ? 4 * u - 1 : 3 - 4 * u;
-};
+const SIN120 = Math.sqrt(3) / 2;
 
 class Vvvf extends AudioWorkletProcessor {
   static get parameterDescriptors() {
@@ -30,8 +30,8 @@ class Vvvf extends AudioWorkletProcessor {
 
   constructor() {
     super();
-    this.th = 0;
-    this.ph = 0;
+    this.turn = 0; // the motor's phase
+    this.car = 0; // the free-running carrier's phase
     this.cur = 0;
     this.slow = 0;
     // 'end': the voice is gone; stop once faded out, so the node can go.
@@ -58,7 +58,10 @@ class Vvvf extends AudioWorkletProcessor {
     const pulses = Math.round(params.pulses[0]);
     const fc = (pulses === 0 ? params.carrier[0] : hz * pulses) * pitch;
     const m = params.m[0];
-    const dth = (TAU * hz) / sr, dph = (TAU * fc) / sr;
+    const dTurn = hz / sr, dCar = fc / sr;
+    const rc = Math.cos(TAU * dTurn), rs = Math.sin(TAU * dTurn);
+    let turn = this.turn, car = this.car;
+    let sn = Math.sin(TAU * turn), cs = Math.cos(TAU * turn);
     // The motor's winding smooths the voltage into current (about 260 Hz);
     // the slow part of that current is the motor turning, not the whine.
     const kCur = 1 - Math.exp((-TAU * 260) / sampleRate);
@@ -68,18 +71,24 @@ class Vvvf extends AudioWorkletProcessor {
     for (let i = 0; i < out.length; i++) {
       let acc = 0;
       for (let k = 0; k < OS; k++) {
-        this.th += dth;
-        if (this.th > TAU) this.th -= TAU;
-        let c;
+        turn += dTurn;
+        if (turn >= 1) turn -= 1;
+        const next = sn * rc + cs * rs;
+        cs = cs * rc - sn * rs;
+        sn = next;
+        let u;
         if (pulses === 0) {
-          this.ph += dph;
-          if (this.ph > TAU) this.ph -= TAU;
-          c = tri(this.ph);
+          car += dCar;
+          if (car >= 1) car -= 1;
+          u = car;
         } else {
-          c = tri(this.th * pulses + Math.PI / 2);
+          u = turn * pulses + 0.25;
+          u -= Math.floor(u);
         }
-        const a = m * Math.sin(this.th) > c ? 1 : -1;
-        const b = m * Math.sin(this.th - TAU / 3) > c ? 1 : -1;
+        const c = u < 0.5 ? 4 * u - 1 : 3 - 4 * u;
+        const a = m * sn > c ? 1 : -1;
+        // The second phase, a third of a turn behind: sin(θ − 120°).
+        const b = m * (-0.5 * sn - SIN120 * cs) > c ? 1 : -1;
         acc += a - b;
       }
       const v = acc / (2 * OS);
@@ -87,6 +96,8 @@ class Vvvf extends AudioWorkletProcessor {
       this.slow += (this.cur - this.slow) * kSlow;
       out[i] = (this.cur - this.slow) * gain;
     }
+    this.turn = turn;
+    this.car = car;
     return true;
   }
 }
