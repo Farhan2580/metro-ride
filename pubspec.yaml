@@ -40,6 +40,8 @@ flutter:
     - assets/fonts/OFL.txt
     # The 3D Live page (source in live3d/).
     - assets/live3d/
+    # Short sounds for key moments (made by tool/sounds/make_sounds.js).
+    - assets/sounds/
   fonts:
     - family: Jakarta
       fonts:
