@@ -1,8 +1,15 @@
 package com.example.metro_sathi
 
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.AssetFileDescriptor
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.SoundPool
 import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Build
@@ -12,6 +19,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.LocationSettingsRequest
 import com.google.android.gms.location.Priority
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +29,64 @@ class MainActivity : FlutterActivity() {
     private var launchHandled = false
     private var pendingPick: MethodChannel.Result? = null
     private var pendingTurnOn: MethodChannel.Result? = null
+
+    // The app's short sounds (assets/sounds), played only with the ringer on.
+    private var soundChannel: MethodChannel? = null
+    private var soundPool: SoundPool? = null
+    private val soundIds = mutableMapOf<String, Int>()
+    private val soundReady = mutableSetOf<Int>()
+    private val soundWaiting = mutableSetOf<Int>()
+    private val soundFiles = mutableMapOf<Int, AssetFileDescriptor>()
+    private var ringerReceiver: BroadcastReceiver? = null
+
+    /** Silent or vibrate: the app keeps quiet. */
+    private fun ringerSilent(): Boolean {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        return audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
+    }
+
+    private fun pool(): SoundPool = soundPool ?: SoundPool.Builder()
+        .setMaxStreams(4)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        )
+        .build()
+        .also { p ->
+            p.setOnLoadCompleteListener { pool, id, status ->
+                soundFiles.remove(id)?.close()
+                if (status == 0) {
+                    soundReady.add(id)
+                    if (soundWaiting.remove(id)) pool.play(id, 1f, 1f, 1, 0, 1f)
+                }
+            }
+            soundPool = p
+        }
+
+    /** Plays assets/sounds/[name].wav; loads it the first time, and plays it once loaded. */
+    private fun playSound(name: String) {
+        if (ringerSilent()) return
+        val pool = pool()
+        val id = soundIds[name] ?: run {
+            val key = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset("assets/sounds/$name.wav")
+            val fd = assets.openFd(key)
+            pool.load(fd, 1).also {
+                soundIds[name] = it
+                soundFiles[it] = fd
+            }
+        }
+        if (id in soundReady) pool.play(id, 1f, 1f, 1, 0, 1f) else soundWaiting.add(id)
+    }
+
+    override fun onDestroy() {
+        ringerReceiver?.let { unregisterReceiver(it) }
+        ringerReceiver = null
+        soundPool?.release()
+        soundPool = null
+        super.onDestroy()
+    }
 
     @Deprecated("Deprecated in Android, still the simplest way for a one-off pick")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -102,6 +168,35 @@ class MainActivity : FlutterActivity() {
                         }
                     }
             }
+        // Short sounds, and the ringer: the app asks whether the phone is on
+        // silent, and hears when that changes, so Live's trains fall quiet too.
+        soundChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "metro_sathi/sound").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "play" -> {
+                        try {
+                            call.argument<String>("name")?.let { playSound(it) }
+                        } catch (_: Exception) {
+                            // A missing or unreadable sound just isn't heard.
+                        }
+                        result.success(null)
+                    }
+                    "silent" -> result.success(ringerSilent())
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        if (ringerReceiver == null) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    soundChannel?.invokeMethod("silentChanged", ringerSilent())
+                }
+            }
+            val filter = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else registerReceiver(receiver, filter)
+            ringerReceiver = receiver
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "metro_sathi/files")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

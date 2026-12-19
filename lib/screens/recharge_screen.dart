@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../services/app_store.dart';
 import '../services/links.dart';
+import '../services/sounds.dart';
 import '../theme.dart';
 import '../widgets/motion.dart';
 import '../widgets/scan_sheet.dart';
@@ -63,6 +64,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
     final card = _store.latest;
     if (_lastPending > 0 && _store.pendingRecharge == 0 && card != null && card.readAt != _lastRead) {
       setState(() => _landed = (_lastPending, card.balance));
+      Sounds.instance.play(Sound.landed);
     }
     _lastPending = _store.pendingRecharge;
     _lastRead = card?.readAt;
@@ -119,6 +121,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                         onOther: _pickOther,
                         onPaid: () {
                           HapticFeedback.mediumImpact();
+                          Sounds.instance.play(Sound.paid);
                           _store.setPendingRecharge(_amount);
                         },
                       ),
@@ -141,6 +144,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                             onOther: _pickOther,
                             onPaid: () {
                               HapticFeedback.mediumImpact();
+                              Sounds.instance.play(Sound.paid);
                               _store.setPendingRecharge(pending + _amount);
                             },
                           ),

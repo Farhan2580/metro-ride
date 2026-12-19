@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:metro_sathi/models.dart';
 import 'package:metro_sathi/screens/recharge_screen.dart';
 import 'package:metro_sathi/services/app_store.dart';
+import 'package:metro_sathi/services/sounds.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/sample_card.dart';
@@ -101,6 +102,34 @@ void main() {
     expect(find.text('Balance now Tk 510.'), findsOneWidget);
     await tapText(tester, 'Done');
     expect(find.text('How much to add?'), findsOneWidget);
+  });
+
+  group('sounds', () {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late List<String> played;
+    setUp(() {
+      played = [];
+      messenger.setMockMethodCallHandler(Sounds.channel, (call) async {
+        if (call.method == 'play') played.add((call.arguments as Map)['name'] as String);
+        return null;
+      });
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(Sounds.channel, null));
+
+    testWidgets('"I\'ve paid" gives a soft note', (tester) async {
+      await open(tester);
+      await tapText(tester, "I've paid Tk 500");
+      expect(played, ['paid']);
+    });
+
+    testWidgets('money landing on the card gives a bright one', (tester) async {
+      await open(tester, pending: 500);
+      final sample = sampleReading();
+      await store.addReading(CardReading(
+          cardId: sample.cardId, readAt: DateTime(2026, 12, 7, 9), balance: 510, transactions: sample.transactions));
+      await tester.pump();
+      expect(played, ['landed']);
+    });
   });
 
   testWidgets('Clear forgets the waiting money; Change amount sets a new one', (tester) async {

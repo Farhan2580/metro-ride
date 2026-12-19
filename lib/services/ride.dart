@@ -18,6 +18,7 @@ import '../data/line6_track.dart';
 import '../data/stations.dart';
 import 'location_gate.dart';
 import 'ride_alerts.dart';
+import 'sounds.dart';
 
 export '../data/line6_track.dart' show stationCoords;
 
@@ -306,6 +307,7 @@ class RideController extends ChangeNotifier {
       for (var i = 0; i < 6; i++) {
         Future<void>.delayed(Duration(milliseconds: 450 * i), HapticFeedback.vibrate);
       }
+      Sounds.instance.play(Sound.alarm);
       // Also as a notification, which reaches a locked phone.
       RideAlerts.wake(openStations[station].name).catchError((Object _) {});
     },

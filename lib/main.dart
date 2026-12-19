@@ -13,6 +13,7 @@ import 'services/alert_book.dart';
 import 'services/app_store.dart';
 import 'services/card_launch.dart';
 import 'services/ride.dart';
+import 'services/sounds.dart';
 import 'services/service_push.dart';
 import 'theme.dart';
 import 'widgets/ride_cab.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
   });
   await AppStore.instance.load();
   await AlertBook.instance.load();
+  await Sounds.instance.load();
   runApp(const MetroSathiApp());
 }
 

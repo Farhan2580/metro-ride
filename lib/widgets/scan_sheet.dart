@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../services/app_store.dart';
+import '../services/sounds.dart';
 import '../theme.dart';
 import 'metro_card.dart';
 
@@ -112,6 +113,7 @@ class _ScanSheetState extends State<_ScanSheet> with TickerProviderStateMixin {
     _pulse.stop();
     if (ok) {
       HapticFeedback.mediumImpact();
+      Sounds.instance.play(Sound.cardRead);
       setState(() => _phase = _Phase.success);
       _result.forward(from: 0);
       await Future<void>.delayed(const Duration(milliseconds: 1400));
@@ -121,6 +123,7 @@ class _ScanSheetState extends State<_ScanSheet> with TickerProviderStateMixin {
       }
     } else {
       HapticFeedback.heavyImpact();
+      Sounds.instance.play(Sound.cardError);
       setState(() {
         _phase = _Phase.failure;
         _error = friendlyScanError(store.lastError);
