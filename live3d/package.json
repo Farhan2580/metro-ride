@@ -3,6 +3,7 @@
   "private": true,
   "description": "Source of the Live tab's 3D scene (assets/live3d/live3d.js). Build: npm install, then npm run build.",
   "scripts": {
+    "test": "node --test --no-warnings test/*.test.js",
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome100 --outfile=../assets/live3d/live3d.js && node copy-vendor.js"
   },
   "devDependencies": {

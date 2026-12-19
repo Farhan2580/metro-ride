@@ -18,6 +18,15 @@ export function ease(t) {
   return 0.5 * v * a + v * (t - a);
 }
 
+/** How fast [ease] moves at share [t] of the time, in shares of the way per share of the time. */
+export function easeRate(t) {
+  if (t <= 0 || t >= 1) return 0;
+  const a = ACCEL, v = 1 / (1 - a);
+  if (t < a) return (v * t) / a;
+  if (t > 1 - a) return (v * (1 - t)) / a;
+  return v;
+}
+
 const smoothstep = (t) => {
   t = Math.min(1, Math.max(0, t));
   return t * t * (3 - 2 * t);
@@ -47,7 +56,10 @@ export class Schedule {
   /**
    * A train that left its first station at minute [d], at minute [now]:
    * p, in stations from Uttara North; the station it stands at (or -1); and
-   * how far open its doors are, 0 to 1. Null when it isn't on the line.
+   * how far open its doors are, 0 to 1; and, for its sounds, how it moves:
+   * [phase] 'stand', 'power' (pulling away), 'coast' or 'brake', [rate] in
+   * stations a minute, and [stand], seconds since it stopped (-1 on the move).
+   * Null when it isn't on the line.
    */
   at(d, now, south) {
     const el = now - d;
@@ -57,12 +69,17 @@ export class Schedule {
     const within = el - this.reach(k, south);
     const stretch = k < this.segs ? this.reach(k + 1, south) - this.reach(k, south) : this.dwell;
     const standing = within <= this.dwell || k >= this.segs;
-    const f = standing ? 0 : ease((within - this.dwell) / (stretch - this.dwell));
+    const u = (within - this.dwell) / (stretch - this.dwell);
+    const f = standing ? 0 : ease(u);
+    const phase = standing ? 'stand' : u < ACCEL ? 'power' : u > 1 - ACCEL ? 'brake' : 'coast';
     const p = Math.min(k + f, this.segs);
     return {
       p: south ? p : this.segs - p,
       station: standing ? (south ? k : this.segs - k) : -1,
       doors: standing ? doors(within * 60, this.dwell * 60) : 0,
+      phase,
+      rate: standing ? 0 : easeRate(u) / (stretch - this.dwell),
+      stand: standing ? within * 60 : -1,
     };
   }
 }
